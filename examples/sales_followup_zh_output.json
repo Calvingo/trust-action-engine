@@ -1,0 +1,121 @@
+{
+  "entities": [
+    {
+      "entityType": "CONTACT",
+      "entityId": "contact_lin_lady",
+      "displayName": "林女士",
+      "matchConfidence": 0.93
+    }
+  ],
+  "memoryUpdates": [
+    {
+      "field": "budget_range",
+      "oldValue": null,
+      "newValue": "CNY 380000-450000",
+      "evidenceTextSpan": "预算38万可以接受，但如果加柜体和软装可能到45万",
+      "confidence": 0.91,
+      "requiresConfirmation": true
+    },
+    {
+      "field": "decision_factor",
+      "oldValue": null,
+      "newValue": "needs to discuss with husband; comparing lower quote",
+      "evidenceTextSpan": "还要和老公商量。她提到朋友推荐了另一家公司，报价更低",
+      "confidence": 0.88,
+      "requiresConfirmation": true
+    }
+  ],
+  "proposedActions": [
+    {
+      "actionId": "act_sales_reminder_001",
+      "type": "CREATE_REMINDER",
+      "sourceTextSpan": "周五下午提醒我跟进",
+      "targetEntity": {
+        "entityType": "CONTACT",
+        "entityId": "contact_lin_lady",
+        "displayName": "林女士",
+        "matchConfidence": 0.93
+      },
+      "payload": {
+        "reminderText": "Follow up with 林女士",
+        "timeText": "周五下午",
+        "timeAmbiguous": true,
+        "policyReason": "Reminder time is ambiguous.",
+        "allowedNextStatus": "CONFIRMED"
+      },
+      "confidence": 0.82,
+      "riskLevel": "MEDIUM",
+      "requiresConfirmation": true,
+      "status": "PROPOSED",
+      "createdAt": "2026-05-25T12:00:00Z"
+    },
+    {
+      "actionId": "act_sales_draft_001",
+      "type": "DRAFT_MESSAGE",
+      "sourceTextSpan": "语气不要太急",
+      "targetEntity": {
+        "entityType": "CONTACT",
+        "entityId": "contact_lin_lady",
+        "displayName": "林女士",
+        "matchConfidence": 0.93
+      },
+      "payload": {
+        "tone": "low-pressure",
+        "draftGoal": "follow up on storage plan and decision timeline",
+        "policyReason": "Low-risk message drafts can be generated without confirmation, but must never be auto-sent.",
+        "allowedNextStatus": "PROPOSED"
+      },
+      "confidence": 0.9,
+      "riskLevel": "LOW",
+      "requiresConfirmation": false,
+      "status": "PROPOSED",
+      "createdAt": "2026-05-25T12:00:00Z"
+    }
+  ],
+  "riskFlags": [
+    {
+      "type": "COMPETITIVE_RISK",
+      "severity": "HIGH",
+      "reason": "Customer is comparing a lower quote from another company."
+    },
+    {
+      "type": "AMBIGUOUS_TIME",
+      "severity": "MEDIUM",
+      "reason": "Friday afternoon is not normalized to an exact timestamp."
+    }
+  ],
+  "auditEvents": [
+    {
+      "eventId": "evt_001",
+      "actionId": "act_sales_reminder_001",
+      "eventType": "ACTION_PROPOSED",
+      "actor": "system",
+      "timestamp": "2026-05-25T12:00:00Z",
+      "details": {
+        "riskLevel": "MEDIUM",
+        "actionType": "CREATE_REMINDER"
+      }
+    },
+    {
+      "eventId": "evt_002",
+      "actionId": "act_sales_reminder_001",
+      "eventType": "CONFIRMATION_REQUIRED",
+      "actor": "system",
+      "timestamp": "2026-05-25T12:00:00Z",
+      "details": {
+        "reason": "Reminder time is ambiguous."
+      }
+    },
+    {
+      "eventId": "evt_003",
+      "actionId": "act_sales_draft_001",
+      "eventType": "ACTION_PROPOSED",
+      "actor": "system",
+      "timestamp": "2026-05-25T12:00:00Z",
+      "details": {
+        "riskLevel": "LOW",
+        "actionType": "DRAFT_MESSAGE"
+      }
+    }
+  ]
+}

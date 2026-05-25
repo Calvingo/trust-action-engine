@@ -1,12 +1,19 @@
 package com.trustactionengine;
 
+import java.util.Arrays;
+
 import org.springframework.boot.SpringApplication;
+import org.springframework.boot.WebApplicationType;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
 
 @SpringBootApplication
 public class TrustActionEngineApplication {
 
     public static void main(String[] args) {
-        SpringApplication.run(TrustActionEngineApplication.class, args);
+        SpringApplication application = new SpringApplication(TrustActionEngineApplication.class);
+        if (Arrays.asList(args).contains("--demo")) {
+            application.setWebApplicationType(WebApplicationType.NONE);
+        }
+        application.run(args);
     }
 }

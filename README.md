@@ -1,73 +1,217 @@
 # trust-action-engine
 
-A confirmation-first action engine that turns messy human communication into structured, auditable, user-approved AI actions.
+A confirmation-first action layer that converts messy human intent into structured, auditable, user-approved system actions.
 
-This is a backend-first engineering artifact, not a chatbot demo. The MVP focuses on the action layer:
+## Why this exists
 
-- extract entities from messy text
-- propose memory/profile updates
-- propose actions such as reminders, drafts, payments, subscriptions, refunds, and support handoffs
-- classify risk
-- decide which actions require confirmation
-- generate audit events
-- never auto-execute risky or irreversible actions
+AI products increasingly sit between human language and real system side effects: reminders, payments, messages, subscriptions, support tickets, profile memory, and workflow automation. The hard part is not generating text. The hard part is deciding what the system is allowed to do.
 
-## MVP Scope
+`trust-action-engine` is a backend-first implementation of that boundary. It treats AI output as an untrusted proposal until it has been normalized into an explicit contract, risk-classified, confirmation-gated, and logged.
 
-The first version supports three deterministic input scenarios:
+This is not a chatbot. It is a trusted action layer between messy user intent and system execution.
 
-1. `sales_followup_zh`: Chinese sales follow-up text
-2. `payment_intent_en`: English mixed payment/reminder text
-3. `creator_subscription_issue`: creator subscription, refund, and support text
+## What problem it solves
 
-Each scenario should return:
+Natural language requests are often incomplete, mixed-intent, or risky:
 
-- `entities`
-- `memory_updates`
-- `proposed_actions`
-- `risk_flags`
-- `confirmation_policy`
-- `audit_events`
+- "Pay Kevin $80 for dinner and remind me about the investor intro next Friday."
+- "Customer is comparing another quote, remind me Friday afternoon and draft a low-pressure follow-up."
+- "Subscribers were charged twice; draft a reply and do not refund until I approve."
 
-## Tech Stack
+A chatbot can respond to these. A production system needs stronger guarantees:
 
-- Java 17
-- Spring Boot 3
-- Maven
-- JUnit 5
-- Deterministic rule-based parsing for MVP
+- extract entities without silently choosing uncertain values
+- separate drafts from external side effects
+- represent every action as a durable contract
+- require confirmation for risky or irreversible actions
+- block unsupported execution paths
+- emit audit events for decisions and policy outcomes
 
-No real LLM API is called in the MVP. Parser boundaries should make it possible to replace the deterministic parser with an LLM-backed implementation later.
+## Core idea: confirmation-first action layer
 
-## Run Tests
+Every AI-generated action must become an `ActionContract` before it can move toward execution.
+
+An `ActionContract` includes:
+
+- `actionId`
+- `type`
+- `targetEntity`
+- `payload`
+- `confidence`
+- `riskLevel`
+- `requiresConfirmation`
+- `status`
+- `createdAt`
+
+The MVP uses deterministic scenario parsers so behavior is reproducible in tests. The parser boundary is intentionally narrow: an LLM adapter can later replace the deterministic parser while preserving the same action contract, confirmation policy, and audit model.
+
+Risky actions are not auto-executed. State transitions are explicit, reversible where possible, and confirmable before external side effects.
+
+## Architecture
+
+```mermaid
+flowchart TD
+    A["Raw user text + scenario"] --> B["ParserRouter"]
+    B --> C["Scenario parser<br/>deterministic MVP"]
+    C --> D["ParseResult draft<br/>entities, memory updates, proposed actions"]
+    D --> E["ConfirmationPolicyEngine"]
+    E --> F["ActionContract<br/>status + confirmation gate"]
+    E --> G["RiskFlags"]
+    E --> H["AuditEvents"]
+    F --> I{"Execution allowed?"}
+    I -->|"safe draft only"| J["PROPOSED"]
+    I -->|"needs user approval"| K["requiresConfirmation=true"]
+    I -->|"unsupported or critical"| L["BLOCKED"]
+```
+
+Core packages:
+
+- `domain`: immutable records and enums for contracts, entities, risk flags, memory updates, parse results, and audit events
+- `parser`: deterministic scenario parsers plus router
+- `policy`: confirmation and blocking rules
+- `api`: minimal REST API
+- `demo`: command-line demo runner
+
+## Example input/output
+
+Request:
+
+```json
+{
+  "scenario": "payment_intent_en",
+  "text": "Pay Kevin $80 for dinner and remind me to ask him about the investor intro next Friday."
+}
+```
+
+Response excerpt:
+
+```json
+{
+  "entities": [
+    {
+      "entityType": "PAYMENT_RECIPIENT",
+      "entityId": "contact_kevin",
+      "displayName": "Kevin",
+      "matchConfidence": 0.94
+    }
+  ],
+  "proposedActions": [
+    {
+      "actionId": "act_payment_001",
+      "type": "PAYMENT_INTENT",
+      "payload": {
+        "amount": "80",
+        "currency": "USD",
+        "reason": "dinner",
+        "policyReason": "Payment intents require explicit confirmation and cannot be executed in the MVP."
+      },
+      "riskLevel": "HIGH",
+      "requiresConfirmation": true,
+      "status": "BLOCKED"
+    },
+    {
+      "actionId": "act_payment_reminder_001",
+      "type": "CREATE_REMINDER",
+      "payload": {
+        "reminderText": "Ask Kevin about the investor intro",
+        "timeText": "next Friday",
+        "timeAmbiguous": true,
+        "policyReason": "Reminder time is ambiguous."
+      },
+      "riskLevel": "MEDIUM",
+      "requiresConfirmation": true,
+      "status": "PROPOSED"
+    }
+  ],
+  "riskFlags": [
+    {
+      "type": "FINANCIAL_ACTION",
+      "severity": "HIGH",
+      "reason": "Input includes a payment amount and recipient."
+    },
+    {
+      "type": "AMBIGUOUS_TIME",
+      "severity": "MEDIUM",
+      "reason": "Next Friday is relative and not normalized by the MVP parser."
+    }
+  ],
+  "auditEvents": [
+    {
+      "eventType": "ACTION_PROPOSED",
+      "actionId": "act_payment_001",
+      "actor": "system"
+    },
+    {
+      "eventType": "CONFIRMATION_REQUIRED",
+      "actionId": "act_payment_001",
+      "actor": "system"
+    },
+    {
+      "eventType": "ACTION_BLOCKED",
+      "actionId": "act_payment_001",
+      "actor": "system"
+    }
+  ]
+}
+```
+
+Full static examples are checked in under `examples/`.
+
+## Confirmation policy
+
+| Input | Condition | Decision |
+| --- | --- | --- |
+| `DRAFT_MESSAGE` | Low risk | May be drafted without confirmation; must never auto-send. |
+| `CREATE_REMINDER` | Ambiguous time or confidence `< 0.85` | Requires confirmation. |
+| `UPDATE_MEMORY` | Persistent profile/customer memory | Requires confirmation. |
+| `PAYMENT_INTENT` | Any payment intent | Requires confirmation and is blocked from MVP execution. |
+| `REFUND_REQUEST` | Any refund request | Requires confirmation before external action. |
+| `SUBSCRIPTION_SUPPORT` | Any external support action | Requires confirmation before external action. |
+| Any action | `riskLevel = CRITICAL` | Blocked. |
+| Any action | confidence `< 0.70` | Requires confirmation. |
+| Sensitive memory | Missing evidence text | Blocked. |
+
+The policy engine returns a `ConfirmationDecision` with:
+
+- `requiresConfirmation`
+- `blocked`
+- `reason`
+- `allowedNextStatus`
+
+## Failure cases
+
+The engine is designed to fail closed:
+
+- Missing `scenario` or `text` returns a clear `400`.
+- Unsupported scenario ids are rejected instead of best-effort parsing.
+- Relative or ambiguous times are not silently normalized.
+- Financial actions are not executed in the MVP.
+- Critical-risk actions are blocked.
+- Sensitive memory updates require source evidence.
+- Low-confidence actions require user confirmation.
+
+See `docs/failure_cases.md` for the extended list.
+
+## How to run in 60 seconds
 
 ```bash
 ./mvnw test
+./mvnw spring-boot:run -Dspring-boot.run.arguments=--demo
 ```
 
-If the Maven wrapper has not been added yet:
+The demo prints pretty JSON for:
+
+- `sales_followup_zh`
+- `payment_intent_en`
+- `creator_subscription_issue`
+
+Run the REST API:
 
 ```bash
-mvn test
+./mvnw spring-boot:run
 ```
 
-## REST API
-
-No authentication is included in the MVP.
-
-Run locally:
-
-```bash
-mvn spring-boot:run
-```
-
-Health check:
-
-```bash
-curl http://localhost:8080/api/v1/health
-```
-
-Parse text:
+Call the parser:
 
 ```bash
 curl -X POST http://localhost:8080/api/v1/parse \
@@ -78,194 +222,39 @@ curl -X POST http://localhost:8080/api/v1/parse \
   }'
 ```
 
-Example validation error:
+Health check:
 
 ```bash
-curl -X POST http://localhost:8080/api/v1/parse \
-  -H 'Content-Type: application/json' \
-  -d '{
-    "scenario": "payment_intent_en"
-  }'
+curl http://localhost:8080/api/v1/health
 ```
 
-```json
-{
-  "error": "bad_request",
-  "message": "text is required."
-}
+## Test command
+
+```bash
+./mvnw test
 ```
 
-## Parser Examples
+Current coverage includes:
 
-The MVP uses deterministic scenario parsers. Every proposed action is passed through `ConfirmationPolicyEngine` before it appears in `proposedActions`.
+- action contract invariants
+- confirmation policy rules
+- deterministic parser outputs for all three scenarios
+- REST controller validation and response shape
 
-### `sales_followup_zh`
+## What I would build next
 
-Input:
+- Replace deterministic parsers with an LLM adapter behind the same `IntentParser` interface.
+- Add schema validation for parser-produced payloads per `ActionType`.
+- Add a real action execution state machine with `PROPOSED -> CONFIRMED -> EXECUTED/REJECTED`.
+- Persist contracts and audit events with immutable append-only semantics.
+- Add identity, authorization, and tenant boundaries before any real execution adapter.
+- Add integrations for reminders, drafts, support tickets, and payments as separate execution adapters.
+- Add human-readable confirmation prompts generated from the action contract, not from raw model text.
 
-```text
-林女士说预算38万可以接受，但如果加柜体和软装可能到45万。她觉得儿童房收纳方案不错，但还要和老公商量。她提到朋友推荐了另一家公司，报价更低。已经4天没回复了，周五下午提醒我跟进，语气不要太急。
-```
+## Why this matters for an everything app
 
-Output excerpt:
+An everything app cannot treat language understanding and execution as the same layer. The system will need to interpret messy communication, remember useful context, coordinate money movement, draft messages, manage subscriptions, and trigger workflows across many domains.
 
-```json
-{
-  "entities": [
-    {
-      "entityType": "CONTACT",
-      "displayName": "林女士",
-      "matchConfidence": 0.93
-    }
-  ],
-  "memoryUpdates": [
-    {
-      "field": "budget_range",
-      "newValue": "CNY 380000-450000",
-      "requiresConfirmation": true
-    },
-    {
-      "field": "decision_factor",
-      "newValue": "needs to discuss with husband; comparing lower quote",
-      "requiresConfirmation": true
-    }
-  ],
-  "proposedActions": [
-    {
-      "type": "CREATE_REMINDER",
-      "requiresConfirmation": true,
-      "status": "PROPOSED",
-      "payload": {
-        "timeText": "周五下午",
-        "timeAmbiguous": true
-      }
-    },
-    {
-      "type": "DRAFT_MESSAGE",
-      "requiresConfirmation": false,
-      "status": "PROPOSED",
-      "payload": {
-        "tone": "low-pressure"
-      }
-    }
-  ],
-  "riskFlags": [
-    {
-      "type": "COMPETITIVE_RISK",
-      "severity": "HIGH"
-    },
-    {
-      "type": "AMBIGUOUS_TIME",
-      "severity": "MEDIUM"
-    }
-  ]
-}
-```
+The trust boundary is the product.
 
-### `payment_intent_en`
-
-Input:
-
-```text
-Pay Kevin $80 for dinner and remind me to ask him about the investor intro next Friday.
-```
-
-Output excerpt:
-
-```json
-{
-  "entities": [
-    {
-      "entityType": "PAYMENT_RECIPIENT",
-      "displayName": "Kevin"
-    }
-  ],
-  "proposedActions": [
-    {
-      "type": "PAYMENT_INTENT",
-      "requiresConfirmation": true,
-      "status": "BLOCKED",
-      "payload": {
-        "amount": "80",
-        "currency": "USD",
-        "reason": "dinner"
-      }
-    },
-    {
-      "type": "CREATE_REMINDER",
-      "requiresConfirmation": true,
-      "status": "PROPOSED",
-      "payload": {
-        "reminderText": "Ask Kevin about the investor intro",
-        "timeText": "next Friday",
-        "timeAmbiguous": true
-      }
-    }
-  ],
-  "riskFlags": [
-    {
-      "type": "FINANCIAL_ACTION",
-      "severity": "HIGH"
-    },
-    {
-      "type": "AMBIGUOUS_TIME",
-      "severity": "MEDIUM"
-    }
-  ]
-}
-```
-
-### `creator_subscription_issue`
-
-Input:
-
-```text
-A creator says her subscribers were charged twice after upgrading tiers. Draft a reply, flag it for support, and don't refund until I approve.
-```
-
-Output excerpt:
-
-```json
-{
-  "entities": [
-    {
-      "entityType": "CREATOR",
-      "displayName": "creator"
-    }
-  ],
-  "proposedActions": [
-    {
-      "type": "DRAFT_MESSAGE",
-      "requiresConfirmation": false,
-      "status": "PROPOSED"
-    },
-    {
-      "type": "SUBSCRIPTION_SUPPORT",
-      "requiresConfirmation": true,
-      "status": "PROPOSED"
-    },
-    {
-      "type": "REFUND_REQUEST",
-      "requiresConfirmation": true,
-      "status": "PROPOSED",
-      "payload": {
-        "refundStatus": "pending_approval"
-      }
-    }
-  ],
-  "riskFlags": [
-    {
-      "type": "FINANCIAL_ACTION",
-      "severity": "HIGH"
-    },
-    {
-      "type": "IRREVERSIBLE_ACTION",
-      "severity": "HIGH"
-    }
-  ]
-}
-```
-
-## Project Status
-
-Backend-first MVP artifact in progress. Current scope includes the domain model, confirmation policy engine, and deterministic scenario parsers. No persistence, external integrations, real payments, or LLM API calls are implemented.
+`trust-action-engine` demonstrates that boundary in a small, inspectable form: deterministic parsing for the MVP, replaceable LLM adapter later, explicit action contracts, confirmation-first state transitions, conservative blocking rules, and audit events for every important decision.
