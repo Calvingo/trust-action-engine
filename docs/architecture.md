@@ -18,14 +18,16 @@ The system should behave like an action layer, not a chat assistant. It interpre
 8. Emit audit events.
 9. Return a structured response without executing actions.
 
-## Planned Components
+## Implemented Components
 
-- `ActionEngine`: orchestrates parsing, risk classification, confirmation policy, and audit event creation.
-- `ScenarioParser`: interface for scenario-specific parsing.
-- `RuleBasedScenarioParser`: deterministic MVP parser implementation.
-- `RiskClassifier`: identifies irreversible, financial, privacy, compliance, and ambiguity risks.
-- `ConfirmationPolicyService`: decides whether each proposed action can be auto-approved, requires confirmation, or must be blocked.
-- `AuditEventFactory`: creates structured audit records for every decision.
+- `ParserRouter`: selects the parser for `sales_followup_zh`, `payment_intent_en`, or `creator_subscription_issue`.
+- `IntentParser`: parser interface shared by deterministic parsers and future parser adapters.
+- Deterministic scenario parsers: extract entities, memory updates, proposed actions, and risk flags for the MVP scenarios.
+- `ConfirmationPolicyEngine`: decides whether proposed actions and memory updates require confirmation or must be blocked.
+- `ActionContract`: explicit representation of a proposed action before any future execution adapter can act.
+- `ParserSupport`: applies policy decisions and creates audit events for deterministic parser outputs.
+- `LlmIntentParserAdapter`: future extension point for LLM-backed parsing without changing the action contract or policy boundary.
+- `ActionParseController`: minimal REST API for parsing and health checks.
 
 ## Non-Goals
 

@@ -10,10 +10,14 @@ import org.springframework.boot.autoconfigure.SpringBootApplication;
 public class TrustActionEngineApplication {
 
     public static void main(String[] args) {
+        applicationFor(args).run(args);
+    }
+
+    static SpringApplication applicationFor(String[] args) {
         SpringApplication application = new SpringApplication(TrustActionEngineApplication.class);
         if (Arrays.asList(args).contains("--demo")) {
             application.setWebApplicationType(WebApplicationType.NONE);
         }
-        application.run(args);
+        return application;
     }
 }

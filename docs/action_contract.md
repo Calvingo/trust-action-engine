@@ -5,9 +5,7 @@
 ```json
 {
   "scenario": "sales_followup_zh",
-  "input_text": "客户说下周三再聊，预算大概20万，希望先发方案。",
-  "user_id": "user_123",
-  "request_id": "req_abc"
+  "text": "客户说下周三再聊，预算大概20万，希望先发方案。"
 }
 ```
 
@@ -15,19 +13,15 @@
 
 ```json
 {
-  "request_id": "req_abc",
-  "scenario": "sales_followup_zh",
   "entities": [],
-  "memory_updates": [],
-  "proposed_actions": [],
-  "risk_flags": [],
-  "confirmation_policy": {
-    "overall_requirement": "requires_confirmation",
-    "action_requirements": []
-  },
-  "audit_events": []
+  "memoryUpdates": [],
+  "proposedActions": [],
+  "riskFlags": [],
+  "auditEvents": []
 }
 ```
+
+The REST API returns `ParseResult` directly. Confirmation decisions are represented on each `ActionContract` via `requiresConfirmation`, `status`, and policy details in `payload`.
 
 ## Domain Model
 

@@ -68,6 +68,18 @@ class ActionParseControllerTests {
     }
 
     @Test
+    void parseRejectsBlankScenario() throws Exception {
+        ParseRequest request = new ParseRequest(" ", "Pay Kevin $80");
+
+        mockMvc.perform(post("/api/v1/parse")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(request)))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.error").value("bad_request"))
+                .andExpect(jsonPath("$.message").value("scenario is required."));
+    }
+
+    @Test
     void parseRejectsMissingText() throws Exception {
         mockMvc.perform(post("/api/v1/parse")
                         .contentType(MediaType.APPLICATION_JSON)
@@ -76,6 +88,18 @@ class ActionParseControllerTests {
                                   "scenario": "payment_intent_en"
                                 }
                                 """))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.error").value("bad_request"))
+                .andExpect(jsonPath("$.message").value("text is required."));
+    }
+
+    @Test
+    void parseRejectsBlankText() throws Exception {
+        ParseRequest request = new ParseRequest("payment_intent_en", " ");
+
+        mockMvc.perform(post("/api/v1/parse")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(request)))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.error").value("bad_request"))
                 .andExpect(jsonPath("$.message").value("text is required."));
