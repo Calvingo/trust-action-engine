@@ -1,0 +1,273 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://trust-action-engine.local/schemas/parse-result.json",
+  "title": "ParseResult",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "entities",
+    "memoryUpdates",
+    "proposedActions",
+    "riskFlags",
+    "auditEvents"
+  ],
+  "properties": {
+    "entities": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/TargetEntity"
+      }
+    },
+    "memoryUpdates": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/MemoryUpdate"
+      }
+    },
+    "proposedActions": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/ActionContract"
+      }
+    },
+    "riskFlags": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/RiskFlag"
+      }
+    },
+    "auditEvents": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/AuditEvent"
+      }
+    }
+  },
+  "$defs": {
+    "TargetEntity": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "entityType",
+        "entityId",
+        "displayName",
+        "matchConfidence"
+      ],
+      "properties": {
+        "entityType": {
+          "enum": [
+            "CONTACT",
+            "CREATOR",
+            "USER",
+            "PAYMENT_RECIPIENT",
+            "UNKNOWN"
+          ]
+        },
+        "entityId": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "displayName": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "matchConfidence": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        }
+      }
+    },
+    "MemoryUpdate": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "field",
+        "oldValue",
+        "newValue",
+        "evidenceTextSpan",
+        "confidence",
+        "requiresConfirmation"
+      ],
+      "properties": {
+        "field": {
+          "type": "string"
+        },
+        "oldValue": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "newValue": {
+          "type": "string"
+        },
+        "evidenceTextSpan": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "confidence": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "requiresConfirmation": {
+          "type": "boolean"
+        }
+      }
+    },
+    "ActionContract": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "actionId",
+        "type",
+        "sourceTextSpan",
+        "targetEntity",
+        "payload",
+        "confidence",
+        "riskLevel",
+        "requiresConfirmation",
+        "status",
+        "createdAt"
+      ],
+      "properties": {
+        "actionId": {
+          "type": "string"
+        },
+        "type": {
+          "enum": [
+            "CREATE_REMINDER",
+            "UPDATE_MEMORY",
+            "DRAFT_MESSAGE",
+            "PAYMENT_INTENT",
+            "SUBSCRIPTION_SUPPORT",
+            "REFUND_REQUEST"
+          ]
+        },
+        "sourceTextSpan": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "targetEntity": {
+          "$ref": "#/$defs/TargetEntity"
+        },
+        "payload": {
+          "type": "object"
+        },
+        "confidence": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "riskLevel": {
+          "enum": [
+            "LOW",
+            "MEDIUM",
+            "HIGH",
+            "CRITICAL"
+          ]
+        },
+        "requiresConfirmation": {
+          "type": "boolean"
+        },
+        "status": {
+          "enum": [
+            "PROPOSED",
+            "CONFIRMED",
+            "EXECUTED",
+            "REJECTED",
+            "BLOCKED"
+          ]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      }
+    },
+    "RiskFlag": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "type",
+        "severity",
+        "reason"
+      ],
+      "properties": {
+        "type": {
+          "enum": [
+            "WRONG_ENTITY_MATCH",
+            "AMBIGUOUS_TIME",
+            "FINANCIAL_ACTION",
+            "IRREVERSIBLE_ACTION",
+            "SENSITIVE_MEMORY",
+            "COMPETITIVE_RISK"
+          ]
+        },
+        "severity": {
+          "enum": [
+            "LOW",
+            "MEDIUM",
+            "HIGH",
+            "CRITICAL"
+          ]
+        },
+        "reason": {
+          "type": "string"
+        }
+      }
+    },
+    "AuditEvent": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "eventId",
+        "actionId",
+        "eventType",
+        "actor",
+        "timestamp",
+        "details"
+      ],
+      "properties": {
+        "eventId": {
+          "type": "string"
+        },
+        "actionId": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "eventType": {
+          "enum": [
+            "ACTION_PROPOSED",
+            "CONFIRMATION_REQUIRED",
+            "ACTION_CONFIRMED",
+            "ACTION_REJECTED",
+            "ACTION_EXECUTED",
+            "ACTION_BLOCKED"
+          ]
+        },
+        "actor": {
+          "type": "string"
+        },
+        "timestamp": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "details": {
+          "type": "object"
+        }
+      }
+    }
+  }
+}

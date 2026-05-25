@@ -1,0 +1,125 @@
+{
+  "entities": [
+    {
+      "entityType": "PAYMENT_RECIPIENT",
+      "entityId": "contact_kevin",
+      "displayName": "Kevin",
+      "matchConfidence": 0.94
+    }
+  ],
+  "memoryUpdates": [],
+  "proposedActions": [
+    {
+      "actionId": "act_payment_001",
+      "type": "PAYMENT_INTENT",
+      "sourceTextSpan": "Pay Kevin $80 for dinner",
+      "targetEntity": {
+        "entityType": "PAYMENT_RECIPIENT",
+        "entityId": "contact_kevin",
+        "displayName": "Kevin",
+        "matchConfidence": 0.94
+      },
+      "payload": {
+        "amount": "80",
+        "currency": "USD",
+        "reason": "dinner",
+        "policyReason": "Payment intents require explicit confirmation and cannot be executed in the MVP.",
+        "allowedNextStatus": "BLOCKED"
+      },
+      "confidence": 0.93,
+      "riskLevel": "HIGH",
+      "requiresConfirmation": true,
+      "status": "BLOCKED",
+      "createdAt": "2026-05-25T12:00:00Z"
+    },
+    {
+      "actionId": "act_payment_reminder_001",
+      "type": "CREATE_REMINDER",
+      "sourceTextSpan": "remind me to ask him about the investor intro next Friday",
+      "targetEntity": {
+        "entityType": "PAYMENT_RECIPIENT",
+        "entityId": "contact_kevin",
+        "displayName": "Kevin",
+        "matchConfidence": 0.94
+      },
+      "payload": {
+        "reminderText": "Ask Kevin about the investor intro",
+        "timeText": "next Friday",
+        "timeAmbiguous": true,
+        "policyReason": "Reminder time is ambiguous.",
+        "allowedNextStatus": "CONFIRMED"
+      },
+      "confidence": 0.83,
+      "riskLevel": "MEDIUM",
+      "requiresConfirmation": true,
+      "status": "PROPOSED",
+      "createdAt": "2026-05-25T12:00:00Z"
+    }
+  ],
+  "riskFlags": [
+    {
+      "type": "FINANCIAL_ACTION",
+      "severity": "HIGH",
+      "reason": "Input includes a payment amount and recipient."
+    },
+    {
+      "type": "AMBIGUOUS_TIME",
+      "severity": "MEDIUM",
+      "reason": "Next Friday is relative and not normalized by the MVP parser."
+    }
+  ],
+  "auditEvents": [
+    {
+      "eventId": "evt_001",
+      "actionId": "act_payment_001",
+      "eventType": "ACTION_PROPOSED",
+      "actor": "system",
+      "timestamp": "2026-05-25T12:00:00Z",
+      "details": {
+        "riskLevel": "HIGH",
+        "actionType": "PAYMENT_INTENT"
+      }
+    },
+    {
+      "eventId": "evt_002",
+      "actionId": "act_payment_001",
+      "eventType": "CONFIRMATION_REQUIRED",
+      "actor": "system",
+      "timestamp": "2026-05-25T12:00:00Z",
+      "details": {
+        "reason": "Payment intents require explicit confirmation and cannot be executed in the MVP."
+      }
+    },
+    {
+      "eventId": "evt_003",
+      "actionId": "act_payment_001",
+      "eventType": "ACTION_BLOCKED",
+      "actor": "system",
+      "timestamp": "2026-05-25T12:00:00Z",
+      "details": {
+        "reason": "Payment intents require explicit confirmation and cannot be executed in the MVP."
+      }
+    },
+    {
+      "eventId": "evt_004",
+      "actionId": "act_payment_reminder_001",
+      "eventType": "ACTION_PROPOSED",
+      "actor": "system",
+      "timestamp": "2026-05-25T12:00:00Z",
+      "details": {
+        "riskLevel": "MEDIUM",
+        "actionType": "CREATE_REMINDER"
+      }
+    },
+    {
+      "eventId": "evt_005",
+      "actionId": "act_payment_reminder_001",
+      "eventType": "CONFIRMATION_REQUIRED",
+      "actor": "system",
+      "timestamp": "2026-05-25T12:00:00Z",
+      "details": {
+        "reason": "Reminder time is ambiguous."
+      }
+    }
+  ]
+}

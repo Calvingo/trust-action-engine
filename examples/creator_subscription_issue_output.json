@@ -1,0 +1,146 @@
+{
+  "entities": [
+    {
+      "entityType": "CREATOR",
+      "entityId": "creator_unknown",
+      "displayName": "creator",
+      "matchConfidence": 0.76
+    }
+  ],
+  "memoryUpdates": [],
+  "proposedActions": [
+    {
+      "actionId": "act_creator_draft_001",
+      "type": "DRAFT_MESSAGE",
+      "sourceTextSpan": "Draft a reply",
+      "targetEntity": {
+        "entityType": "CREATOR",
+        "entityId": "creator_unknown",
+        "displayName": "creator",
+        "matchConfidence": 0.76
+      },
+      "payload": {
+        "draftGoal": "Acknowledge duplicate charges and say support is reviewing it",
+        "tone": "clear and careful",
+        "policyReason": "Low-risk message drafts can be generated without confirmation, but must never be auto-sent.",
+        "allowedNextStatus": "PROPOSED"
+      },
+      "confidence": 0.88,
+      "riskLevel": "LOW",
+      "requiresConfirmation": false,
+      "status": "PROPOSED",
+      "createdAt": "2026-05-25T12:00:00Z"
+    },
+    {
+      "actionId": "act_creator_support_001",
+      "type": "SUBSCRIPTION_SUPPORT",
+      "sourceTextSpan": "flag it for support",
+      "targetEntity": {
+        "entityType": "CREATOR",
+        "entityId": "creator_unknown",
+        "displayName": "creator",
+        "matchConfidence": 0.76
+      },
+      "payload": {
+        "issue": "Subscribers were charged twice after upgrading tiers",
+        "externalAction": "support_review",
+        "policyReason": "Subscription support actions require confirmation before any external action.",
+        "allowedNextStatus": "CONFIRMED"
+      },
+      "confidence": 0.89,
+      "riskLevel": "HIGH",
+      "requiresConfirmation": true,
+      "status": "PROPOSED",
+      "createdAt": "2026-05-25T12:00:00Z"
+    },
+    {
+      "actionId": "act_creator_refund_001",
+      "type": "REFUND_REQUEST",
+      "sourceTextSpan": "don't refund until I approve",
+      "targetEntity": {
+        "entityType": "CREATOR",
+        "entityId": "creator_unknown",
+        "displayName": "creator",
+        "matchConfidence": 0.76
+      },
+      "payload": {
+        "refundStatus": "pending_approval",
+        "issue": "duplicate subscription charge",
+        "policyReason": "Refund requests require confirmation before any external action.",
+        "allowedNextStatus": "CONFIRMED"
+      },
+      "confidence": 0.9,
+      "riskLevel": "HIGH",
+      "requiresConfirmation": true,
+      "status": "PROPOSED",
+      "createdAt": "2026-05-25T12:00:00Z"
+    }
+  ],
+  "riskFlags": [
+    {
+      "type": "FINANCIAL_ACTION",
+      "severity": "HIGH",
+      "reason": "Duplicate charge issue may lead to refunds or billing changes."
+    },
+    {
+      "type": "IRREVERSIBLE_ACTION",
+      "severity": "HIGH",
+      "reason": "Refunds and subscription changes can create irreversible external effects."
+    }
+  ],
+  "auditEvents": [
+    {
+      "eventId": "evt_001",
+      "actionId": "act_creator_draft_001",
+      "eventType": "ACTION_PROPOSED",
+      "actor": "system",
+      "timestamp": "2026-05-25T12:00:00Z",
+      "details": {
+        "riskLevel": "LOW",
+        "actionType": "DRAFT_MESSAGE"
+      }
+    },
+    {
+      "eventId": "evt_002",
+      "actionId": "act_creator_support_001",
+      "eventType": "ACTION_PROPOSED",
+      "actor": "system",
+      "timestamp": "2026-05-25T12:00:00Z",
+      "details": {
+        "riskLevel": "HIGH",
+        "actionType": "SUBSCRIPTION_SUPPORT"
+      }
+    },
+    {
+      "eventId": "evt_003",
+      "actionId": "act_creator_support_001",
+      "eventType": "CONFIRMATION_REQUIRED",
+      "actor": "system",
+      "timestamp": "2026-05-25T12:00:00Z",
+      "details": {
+        "reason": "Subscription support actions require confirmation before any external action."
+      }
+    },
+    {
+      "eventId": "evt_004",
+      "actionId": "act_creator_refund_001",
+      "eventType": "ACTION_PROPOSED",
+      "actor": "system",
+      "timestamp": "2026-05-25T12:00:00Z",
+      "details": {
+        "riskLevel": "HIGH",
+        "actionType": "REFUND_REQUEST"
+      }
+    },
+    {
+      "eventId": "evt_005",
+      "actionId": "act_creator_refund_001",
+      "eventType": "CONFIRMATION_REQUIRED",
+      "actor": "system",
+      "timestamp": "2026-05-25T12:00:00Z",
+      "details": {
+        "reason": "Refund requests require confirmation before any external action."
+      }
+    }
+  ]
+}
