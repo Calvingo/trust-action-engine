@@ -51,6 +51,221 @@ If the Maven wrapper has not been added yet:
 mvn test
 ```
 
+## REST API
+
+No authentication is included in the MVP.
+
+Run locally:
+
+```bash
+mvn spring-boot:run
+```
+
+Health check:
+
+```bash
+curl http://localhost:8080/api/v1/health
+```
+
+Parse text:
+
+```bash
+curl -X POST http://localhost:8080/api/v1/parse \
+  -H 'Content-Type: application/json' \
+  -d '{
+    "scenario": "payment_intent_en",
+    "text": "Pay Kevin $80 for dinner and remind me to ask him about the investor intro next Friday."
+  }'
+```
+
+Example validation error:
+
+```bash
+curl -X POST http://localhost:8080/api/v1/parse \
+  -H 'Content-Type: application/json' \
+  -d '{
+    "scenario": "payment_intent_en"
+  }'
+```
+
+```json
+{
+  "error": "bad_request",
+  "message": "text is required."
+}
+```
+
+## Parser Examples
+
+The MVP uses deterministic scenario parsers. Every proposed action is passed through `ConfirmationPolicyEngine` before it appears in `proposedActions`.
+
+### `sales_followup_zh`
+
+Input:
+
+```text
+林女士说预算38万可以接受，但如果加柜体和软装可能到45万。她觉得儿童房收纳方案不错，但还要和老公商量。她提到朋友推荐了另一家公司，报价更低。已经4天没回复了，周五下午提醒我跟进，语气不要太急。
+```
+
+Output excerpt:
+
+```json
+{
+  "entities": [
+    {
+      "entityType": "CONTACT",
+      "displayName": "林女士",
+      "matchConfidence": 0.93
+    }
+  ],
+  "memoryUpdates": [
+    {
+      "field": "budget_range",
+      "newValue": "CNY 380000-450000",
+      "requiresConfirmation": true
+    },
+    {
+      "field": "decision_factor",
+      "newValue": "needs to discuss with husband; comparing lower quote",
+      "requiresConfirmation": true
+    }
+  ],
+  "proposedActions": [
+    {
+      "type": "CREATE_REMINDER",
+      "requiresConfirmation": true,
+      "status": "PROPOSED",
+      "payload": {
+        "timeText": "周五下午",
+        "timeAmbiguous": true
+      }
+    },
+    {
+      "type": "DRAFT_MESSAGE",
+      "requiresConfirmation": false,
+      "status": "PROPOSED",
+      "payload": {
+        "tone": "low-pressure"
+      }
+    }
+  ],
+  "riskFlags": [
+    {
+      "type": "COMPETITIVE_RISK",
+      "severity": "HIGH"
+    },
+    {
+      "type": "AMBIGUOUS_TIME",
+      "severity": "MEDIUM"
+    }
+  ]
+}
+```
+
+### `payment_intent_en`
+
+Input:
+
+```text
+Pay Kevin $80 for dinner and remind me to ask him about the investor intro next Friday.
+```
+
+Output excerpt:
+
+```json
+{
+  "entities": [
+    {
+      "entityType": "PAYMENT_RECIPIENT",
+      "displayName": "Kevin"
+    }
+  ],
+  "proposedActions": [
+    {
+      "type": "PAYMENT_INTENT",
+      "requiresConfirmation": true,
+      "status": "BLOCKED",
+      "payload": {
+        "amount": "80",
+        "currency": "USD",
+        "reason": "dinner"
+      }
+    },
+    {
+      "type": "CREATE_REMINDER",
+      "requiresConfirmation": true,
+      "status": "PROPOSED",
+      "payload": {
+        "reminderText": "Ask Kevin about the investor intro",
+        "timeText": "next Friday",
+        "timeAmbiguous": true
+      }
+    }
+  ],
+  "riskFlags": [
+    {
+      "type": "FINANCIAL_ACTION",
+      "severity": "HIGH"
+    },
+    {
+      "type": "AMBIGUOUS_TIME",
+      "severity": "MEDIUM"
+    }
+  ]
+}
+```
+
+### `creator_subscription_issue`
+
+Input:
+
+```text
+A creator says her subscribers were charged twice after upgrading tiers. Draft a reply, flag it for support, and don't refund until I approve.
+```
+
+Output excerpt:
+
+```json
+{
+  "entities": [
+    {
+      "entityType": "CREATOR",
+      "displayName": "creator"
+    }
+  ],
+  "proposedActions": [
+    {
+      "type": "DRAFT_MESSAGE",
+      "requiresConfirmation": false,
+      "status": "PROPOSED"
+    },
+    {
+      "type": "SUBSCRIPTION_SUPPORT",
+      "requiresConfirmation": true,
+      "status": "PROPOSED"
+    },
+    {
+      "type": "REFUND_REQUEST",
+      "requiresConfirmation": true,
+      "status": "PROPOSED",
+      "payload": {
+        "refundStatus": "pending_approval"
+      }
+    }
+  ],
+  "riskFlags": [
+    {
+      "type": "FINANCIAL_ACTION",
+      "severity": "HIGH"
+    },
+    {
+      "type": "IRREVERSIBLE_ACTION",
+      "severity": "HIGH"
+    }
+  ]
+}
+```
+
 ## Project Status
 
-Initial project skeleton only. The action contract and confirmation rules are documented before implementation.
+Backend-first MVP artifact in progress. Current scope includes the domain model, confirmation policy engine, and deterministic scenario parsers. No persistence, external integrations, real payments, or LLM API calls are implemented.
